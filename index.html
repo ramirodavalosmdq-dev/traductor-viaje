@@ -34,6 +34,9 @@ header span{font-weight:700;background:var(--yel);color:#0b1b3a;border-radius:99
 .big.rec,#sLi .big.rec{background:var(--red);color:#fff;animation:p 1.4s infinite}
 @keyframes p{70%{box-shadow:0 0 0 22px #e5243b00}0%{box-shadow:0 0 0 0 #e5243b88}}
 .live{font-size:16px;margin:0;max-width:100%;opacity:.9;min-height:24px;overflow-wrap:anywhere}
+.more{background:#ffffff40;color:inherit;border-radius:16px;min-height:52px;padding:0 18px;font-weight:700}
+#sLi .more{background:#0b1b3a1a}
+.more[hidden]{display:none}
 .rep{background:#0b1b3a;color:#fff;border-radius:16px;min-height:56px;padding:0 20px;font-weight:800;font-size:17px;width:100%;max-width:340px}
 .tr{font-size:15px;margin:0;opacity:.85;overflow-wrap:anywhere}
 .tr:empty{display:none}
@@ -68,6 +71,7 @@ footer{height:40px}
 <section class="side" id="sEs">
   <p class="who">Vos<small>hablás en español</small></p>
   <button class="big" id="bEs"><b>🎙</b><span>Hablar</span></button>
+  <button class="more" id="cEs" hidden>🎙 Seguir hablando</button>
   <p class="live" id="lEs"></p>
   <button class="rep" id="rEs" disabled>▶ Repetir en portugués</button>
   <p class="tr" id="tEs"></p>
@@ -78,6 +82,7 @@ footer{height:40px}
 <section class="side" id="sPt">
   <p class="who">Brasileiro<small>fala em português</small></p>
   <button class="big" id="bPt"><b>🎙</b><span>Falar</span></button>
+  <button class="more" id="cPt" hidden>🎙 Continuar falando</button>
   <p class="live" id="lPt"></p>
   <button class="rep" id="rPt" disabled>▶ Repetir en español</button>
   <p class="tr" id="tPt"></p>
@@ -86,6 +91,7 @@ footer{height:40px}
 <section class="side" id="sLi">
   <p class="who">Modo escuchar<small>alguien habla en portugués y vos escuchás en español</small></p>
   <button class="big" id="bLi"><b>👂</b><span>Escuchar</span></button>
+  <button class="more" id="cLi" hidden>👂 Seguir escuchando</button>
   <p class="live" id="lLi"></p>
   <div class="sub" id="subLi" hidden></div>
   <button class="rep" id="rLi" disabled>▶ Repetir en español</button>
@@ -128,14 +134,16 @@ function pickVoice(lang){
   return voices.find(v=>norm(v)==='es-ar')||voices.find(v=>norm(v)==='es-us')||voices.find(v=>norm(v)==='es-419')||voices.find(v=>norm(v).startsWith('es'));
 }
 function pieces(x,max){const out=[];let r=x.trim();while(r.length>max){let i=-1;for(const sep of ['. ','? ','! ','; ',', ',' ']){i=r.lastIndexOf(sep,max);if(i>max*0.4)break}if(i<1)i=max;out.push(r.slice(0,i+1).trim());r=r.slice(i+1).trim()}if(r)out.push(r);return out}
-function hush(){try{speechSynthesis.cancel()}catch(e){}}
+let sayId=0;
+function hush(){sayId++;try{speechSynthesis.cancel()}catch(e){}}
 function say(text,lang){
   if(!text)return;
   if(!('speechSynthesis' in window)){status('Este celular no puede reproducir voz.');return}
-  hush();loadVoices();
+  hush();loadVoices();const id=++sayId;
   const v=pickVoice(lang);
   if(!v&&lang==='pt')status('Falta la voz en portugués: instalala en Ajustes → Texto a voz.');
-  pieces(text,220).forEach(c=>{const u=new SpeechSynthesisUtterance(c);u.lang=lang==='pt'?'pt-BR':'es-AR';u.rate=RATE;if(v)u.voice=v;speechSynthesis.speak(u)});
+  setTimeout(()=>{if(id!==sayId)return;try{speechSynthesis.resume()}catch(e){}
+    pieces(text,220).forEach(c=>{const u=new SpeechSynthesisUtterance(c);u.lang=lang==='pt'?'pt-BR':'es-AR';u.rate=RATE;if(v)u.voice=v;speechSynthesis.speak(u)})},150);
 }
 
 /* ---------- traducción ---------- */
@@ -179,59 +187,107 @@ async function translateSide(mode,text){
 }
 
 /* ---------- micrófono ---------- */
+// Une textos de reconocimiento sin duplicar (Chrome en Android repite lo ya dicho en cada resultado)
+function merge(a,b){
+  a=(a||'').trim();b=(b||'').trim();if(!b)return a;if(!a)return b;
+  const A=a.toLowerCase(),B=b.toLowerCase();
+  if(B.startsWith(A))return b;          // b ya contiene a
+  if(A.endsWith(B)||A.includes(B))return a; // b repetido
+  return a+' '+b;
+}
 function draw(){
   for(const k of ['es','pt','li']){
     const m=M[k],b=$(m.b),on=cur&&cur.mode===k;
-    b.classList.toggle('rec',!!on);
+    b.classList.toggle('rec',!!(on&&!cur.paused));
     b.querySelector('b').textContent=on?(k==='li'?'■':'✓'):m.icon;
     b.querySelector('span').textContent=on?m.stop:m.idle;
+    $('c'+k[0].toUpperCase()+k[1]).hidden=!(on&&cur.paused);
   }
 }
-function runRec(sess){
-  const r=new SR();sess.r=r;sess.run='';
-  r.lang=M[sess.mode].rec;r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
+function showLive(sess,interim){
+  if(sess.mode==='li')$('lLi').textContent=interim||'';
+  else $(M[sess.mode].l).textContent=merge(merge(sess.acc,sess.runFin),interim);
+}
+function runRec(sess,auto){
+  const r=new SR();sess.r=r;sess.runFin='';sess.runInt='';sess.liSent='';sess.auto=auto;sess.err='';
+  r.lang=M[sess.mode].rec;r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+  r.onstart=()=>{if(sess.r===r){sess.active=true;sess.paused=false;draw()}};
   r.onresult=e=>{
-    if(sess!==cur)return;
+    if(sess!==cur||sess.r!==r)return;
     let fin='',int='';
-    for(let i=0;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=x;else int+=x}
-    sess.run=(fin||int).trim();
-    if(sess.mode==='li')$('lLi').textContent=sess.run;
-    else $(M[sess.mode].l).textContent=(sess.buf+' '+sess.run).trim();
+    for(let i=0;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin=merge(fin,x);else int=merge(int,x)}
+    sess.runFin=fin;sess.runInt=int;
+    if(sess.mode==='li'&&fin){ // mandar a traducir cada frase apenas queda firme
+      const sent=sess.liSent;let delta='';
+      if(fin.toLowerCase().startsWith(sent.toLowerCase()))delta=fin.slice(sent.length).trim();
+      else if(!sent.toLowerCase().includes(fin.toLowerCase()))delta=fin;
+      if(delta)addLine(sess,delta);
+      sess.liSent=fin;
+    }
+    showLive(sess,int);
   };
   r.onerror=e=>{
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){sess.fatal='Sin permiso de micrófono. Permitilo en Chrome y probá de nuevo.'}
-    else if(e.error==='network'){sess.fatal='Sin internet: el micrófono de Chrome necesita conexión.'}
-    else if(e.error==='audio-capture'){sess.fatal='No se encontró el micrófono.'}
+    if(sess.r!==r)return;sess.err=e.error;
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){if(!auto)sess.fatal='Sin permiso de micrófono. En Chrome: candado de la barra → Permisos → Micrófono → Permitir.'}
+    else if(e.error==='network')sess.fatal='Sin internet: el micrófono de Chrome necesita conexión.';
+    else if(e.error==='audio-capture')sess.fatal='No se encontró el micrófono (¿lo está usando otra app?).';
+    else if(e.error==='language-not-supported')sess.fatal='Este celular no reconoce ese idioma por voz.';
   };
   r.onend=()=>{
-    if(sess!==cur)return;
-    const t=sess.run;sess.run='';
-    if(t){
-      if(sess.mode==='li'){$('lLi').textContent='';addLine(sess,t)}
-      else if(!sess.buf.toLowerCase().endsWith(t.toLowerCase()))sess.buf=(sess.buf+' '+t).trim();
-    }
-    if(sess.fatal){const f=sess.fatal;cur=null;draw();status(f);return}
+    if(sess.r!==r)return;
+    sess.active=false;
+    // guardar lo escuchado en esta tanda (si no llegó a "final", usar lo provisorio)
+    const got=merge(sess.runFin,sess.runInt);
+    if(sess.mode==='li'){const left=sess.runInt.trim();if(left&&!sess.liSent.toLowerCase().includes(left.toLowerCase()))addLine(sess,left);$('lLi').textContent=''}
+    else sess.acc=merge(sess.acc,got);
+    sess.runFin='';sess.runInt='';
+    if(sess!==cur||sess.done||sess.paused)return;
+    if(sess.auto&&(sess.err==='not-allowed'||sess.err==='service-not-allowed')&&!sess.want){pause(sess);return}
+    if(sess.fatal){const f=sess.fatal;sess.done=true;cur=null;draw();status(f);return}
     if(sess.want){finish(sess);return}
-    setTimeout(()=>{if(sess===cur&&!sess.want)try{runRec(sess)}catch(e){cur=null;draw()}},120);
+    // se cortó solo (silencio): volver a escuchar sin que toquen nada
+    sess.timer=setTimeout(()=>{
+      if(sess!==cur||sess.want||sess.done)return;
+      try{runRec(sess,true)}catch(e){pause(sess)}
+    },250);
+    // si en 2,5 s no volvió a arrancar, ofrecer el botón de seguir
+    setTimeout(()=>{if(sess===cur&&!sess.active&&!sess.want&&!sess.done)pause(sess)},2500);
   };
   r.start();
 }
+function pause(sess){
+  sess.paused=true;try{sess.r&&sess.r.abort()}catch(e){}draw();
+  status(sess.mode==='es'?'Se cortó el micrófono. Tocá Seguir hablando o Traducir.':sess.mode==='pt'?'O microfone parou. Toque Continuar falando ou Traduzir.':'Se cortó. Tocá Seguir escuchando o Terminar.');
+}
+function cont(mode){
+  const sess=cur;if(!sess||sess.mode!==mode||!sess.paused)return;
+  sess.paused=false;clearTimeout(sess.timer);draw();status(mode==='pt'?'Ouvindo…':'Escuchando…');
+  try{runRec(sess,false)}catch(e){pause(sess)}
+}
 function press(mode){
   if(!SR){status('El micrófono solo funciona en Chrome.');return}
-  if(cur){
-    if(cur.mode!==mode){status('Primero terminá lo que está escuchando.');return}
-    cur.want=true;status('…');try{cur.r.stop()}catch(e){finish(cur)}
+  const sess=cur;
+  if(sess){
+    if(sess.mode!==mode){status('Primero terminá lo que está escuchando.');return}
+    // tocar Traducir / Terminar
+    sess.want=true;clearTimeout(sess.timer);status('…');
+    if(sess.active&&sess.r){
+      try{sess.r.stop()}catch(e){}
+      // por si Chrome no avisa que terminó
+      setTimeout(()=>{if(!sess.done){try{sess.r.abort()}catch(e){}const got=merge(sess.runFin,sess.runInt);if(sess.mode!=='li')sess.acc=merge(sess.acc,got);else if(got&&!sess.liSent.toLowerCase().includes(got.toLowerCase()))addLine(sess,got);finish(sess)}},2000);
+    }else finish(sess);
     return;
   }
   hush();reqId++;
-  const sess={mode,buf:'',run:'',want:false,pts:[],es:[],q:Promise.resolve()};cur=sess;
+  const s2={mode,acc:'',runFin:'',runInt:'',liSent:'',want:false,active:false,paused:false,done:false,pts:[],es:[],q:Promise.resolve()};cur=s2;
   if(mode==='li'){$('subLi').textContent='';$('subLi').hidden=false;$('lLi').textContent=''}
   else{$(M[mode].l).textContent='';$(M[mode].tr).textContent=''}
   draw();
   status(mode==='es'?'Escuchando… cuando termines tocá Traducir.':mode==='pt'?'Ouvindo… quando terminar, toque Traduzir.':'Escuchando… acercá el celu a quien habla. Tocá Terminar al final.');
-  try{runRec(sess)}catch(e){cur=null;draw();status('No se pudo abrir el micrófono.')}
+  try{runRec(s2,false)}catch(e){cur=null;draw();status('No se pudo abrir el micrófono.')}
 }
 async function finish(sess){
+  if(sess.done)return;sess.done=true;clearTimeout(sess.timer);
   if(cur===sess)cur=null;draw();
   if(sess.mode==='li'){
     status('Terminando de traducir…');await sess.q;
@@ -240,11 +296,13 @@ async function finish(sess){
     last.li=all;$('rLi').disabled=false;status('');say(all,'es');
     return;
   }
-  if(!sess.buf.trim()){status(sess.mode==='es'?'No te escuché. Probá de nuevo.':'Não ouvi. Tente de novo.');return}
-  translateSide(sess.mode,sess.buf);
+  const txt=sess.acc.trim();
+  if(!txt){status(sess.mode==='es'?'No te escuché. Probá de nuevo, más cerca del celu.':'Não ouvi. Tente de novo, mais perto do celular.');return}
+  $(M[sess.mode].l).textContent=txt;
+  translateSide(sess.mode,txt);
 }
 function addLine(sess,pt){
-  if(pt===sess.pts[sess.pts.length-1])return;
+  pt=pt.trim();if(!pt||pt===sess.pts[sess.pts.length-1])return;
   sess.pts.push(pt);
   const p=document.createElement('p'),es=document.createElement('span'),o=document.createElement('span');
   o.className='o';o.textContent=pt;es.textContent='…';p.append(es,o);$('subLi').append(p);$('subLi').scrollTop=1e6;
@@ -253,6 +311,8 @@ function addLine(sess,pt){
     catch(e){es.textContent=navigator.onLine?'(no se pudo traducir)':'(sin internet)'}
   });
 }
+
+$('cEs').onclick=()=>cont('es');$('cPt').onclick=()=>cont('pt');$('cLi').onclick=()=>cont('li');
 
 $('bEs').onclick=()=>press('es');$('bPt').onclick=()=>press('pt');$('bLi').onclick=()=>press('li');
 $('rEs').onclick=()=>{if(!cur)say(last.es,'pt')};
