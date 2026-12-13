@@ -31,6 +31,7 @@ header span{font-weight:700;background:var(--yel);color:#0b1b3a;border-radius:99
 .big{width:min(66vw,200px);aspect-ratio:1;border-radius:50%;background:#ffffff40;color:inherit;font-weight:800;font-size:22px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:inset 0 0 0 4px #ffffff80}
 #sLi .big{background:#0b1b3a1a;box-shadow:inset 0 0 0 4px #0b1b3a40}
 .big b{font-size:46px;line-height:1}
+.big.rec span{font-size:20px}
 .big.rec,#sLi .big.rec{background:var(--red);color:#fff;animation:p 1.4s infinite}
 @keyframes p{70%{box-shadow:0 0 0 22px #e5243b00}0%{box-shadow:0 0 0 0 #e5243b88}}
 .live{font-size:16px;margin:0;max-width:100%;opacity:.9;min-height:24px;overflow-wrap:anywhere}
@@ -115,9 +116,9 @@ const $=id=>document.getElementById(id);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const RATE=0.88;
 const M={
-  es:{b:'bEs',l:'lEs',r:'rEs',tr:'tEs',idle:'Hablar',stop:'Traducir',icon:'🎙',rec:'es-AR',from:'es',to:'pt'},
-  pt:{b:'bPt',l:'lPt',r:'rPt',tr:'tPt',idle:'Falar',stop:'Traduzir',icon:'🎙',rec:'pt-BR',from:'pt',to:'es'},
-  li:{b:'bLi',l:'lLi',r:'rLi',idle:'Escuchar',stop:'Terminar',icon:'👂',rec:'pt-BR',from:'pt',to:'es'}
+  es:{b:'bEs',l:'lEs',r:'rEs',tr:'tEs',idle:'Hablar',stop:'PARAR y traducir',icon:'🎙',rec:'es-AR',from:'es',to:'pt'},
+  pt:{b:'bPt',l:'lPt',r:'rPt',tr:'tPt',idle:'Falar',stop:'PARAR e traduzir',icon:'🎙',rec:'pt-BR',from:'pt',to:'es'},
+  li:{b:'bLi',l:'lLi',r:'rLi',idle:'Escuchar',stop:'PARAR y escuchar',icon:'👂',rec:'pt-BR',from:'pt',to:'es'}
 };
 const last={es:'',pt:'',li:''};
 let cur=null,reqId=0;
@@ -199,7 +200,7 @@ function draw(){
   for(const k of ['es','pt','li']){
     const m=M[k],b=$(m.b),on=cur&&cur.mode===k;
     b.classList.toggle('rec',!!(on&&!cur.paused));
-    b.querySelector('b').textContent=on?(k==='li'?'■':'✓'):m.icon;
+    b.querySelector('b').textContent=on?'■':m.icon;
     b.querySelector('span').textContent=on?m.stop:m.idle;
     $('c'+k[0].toUpperCase()+k[1]).hidden=!(on&&cur.paused);
   }
@@ -257,7 +258,7 @@ function runRec(sess,auto){
 }
 function pause(sess){
   sess.paused=true;try{sess.r&&sess.r.abort()}catch(e){}draw();
-  status(sess.mode==='es'?'Se cortó el micrófono. Tocá Seguir hablando o Traducir.':sess.mode==='pt'?'O microfone parou. Toque Continuar falando ou Traduzir.':'Se cortó. Tocá Seguir escuchando o Terminar.');
+  status(sess.mode==='es'?'Se cortó el micrófono. Tocá Seguir hablando o PARAR.':sess.mode==='pt'?'O microfone parou. Toque Continuar falando ou PARAR.':'Se cortó. Tocá Seguir escuchando o PARAR.');
 }
 function cont(mode){
   const sess=cur;if(!sess||sess.mode!==mode||!sess.paused)return;
@@ -269,13 +270,13 @@ function press(mode){
   const sess=cur;
   if(sess){
     if(sess.mode!==mode){status('Primero terminá lo que está escuchando.');return}
-    // tocar Traducir / Terminar
-    sess.want=true;clearTimeout(sess.timer);status('…');
-    if(sess.active&&sess.r){
-      try{sess.r.stop()}catch(e){}
-      // por si Chrome no avisa que terminó
-      setTimeout(()=>{if(!sess.done){try{sess.r.abort()}catch(e){}const got=merge(sess.runFin,sess.runInt);if(sess.mode!=='li')sess.acc=merge(sess.acc,got);else if(got&&!sess.liSent.toLowerCase().includes(got.toLowerCase()))addLine(sess,got);finish(sess)}},2000);
-    }else finish(sess);
+    // PARAR: corta el micrófono YA y traduce lo que se escuchó, sin esperar a Chrome
+    sess.want=true;clearTimeout(sess.timer);
+    const got=merge(sess.runFin,sess.runInt);
+    if(sess.mode==='li'){if(got&&!sess.liSent.toLowerCase().includes(got.toLowerCase()))addLine(sess,merge('',sess.runInt)||got)}
+    else sess.acc=merge(sess.acc,got);
+    sess.runFin='';sess.runInt='';
+    finish(sess);
     return;
   }
   hush();reqId++;
@@ -283,11 +284,12 @@ function press(mode){
   if(mode==='li'){$('subLi').textContent='';$('subLi').hidden=false;$('lLi').textContent=''}
   else{$(M[mode].l).textContent='';$(M[mode].tr).textContent=''}
   draw();
-  status(mode==='es'?'Escuchando… cuando termines tocá Traducir.':mode==='pt'?'Ouvindo… quando terminar, toque Traduzir.':'Escuchando… acercá el celu a quien habla. Tocá Terminar al final.');
+  status(mode==='es'?'Grabando… cuando termines tocá PARAR.':mode==='pt'?'Gravando… quando terminar, toque PARAR.':'Escuchando… acercá el celu a quien habla. Tocá PARAR al final.');
   try{runRec(s2,false)}catch(e){cur=null;draw();status('No se pudo abrir el micrófono.')}
 }
 async function finish(sess){
   if(sess.done)return;sess.done=true;clearTimeout(sess.timer);
+  const rr=sess.r;sess.r=null;try{rr&&rr.abort()}catch(e){}
   if(cur===sess)cur=null;draw();
   if(sess.mode==='li'){
     status('Terminando de traducir…');await sess.q;
