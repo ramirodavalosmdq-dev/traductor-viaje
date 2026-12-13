@@ -38,6 +38,8 @@ header span{font-weight:700;background:var(--yel);color:#0b1b3a;border-radius:99
 .more{background:#ffffff40;color:inherit;border-radius:16px;min-height:52px;padding:0 18px;font-weight:700}
 #sLi .more{background:#0b1b3a1a}
 .more[hidden]{display:none}
+.stop{background:var(--red);color:#fff;border-radius:16px;min-height:64px;width:100%;max-width:340px;font-weight:800;font-size:22px;letter-spacing:.02em}
+.stop[disabled]{background:#0b1b3a26;color:inherit;opacity:.5}
 .rep{background:#0b1b3a;color:#fff;border-radius:16px;min-height:56px;padding:0 20px;font-weight:800;font-size:17px;width:100%;max-width:340px}
 .tr{font-size:15px;margin:0;opacity:.85;overflow-wrap:anywhere}
 .tr:empty{display:none}
@@ -65,13 +67,14 @@ footer{height:40px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Traductor Viaje</h1><span>ES ⇄ PT</span></div></header>
+<header><div class="wrap"><h1>Traductor Viaje <small style="font-size:12px;opacity:.6">v4</small></h1><span>ES ⇄ PT</span></div></header>
 <div id="warn" hidden></div>
 <main class="wrap">
 
 <section class="side" id="sEs">
   <p class="who">Vos<small>hablás en español</small></p>
   <button class="big" id="bEs"><b>🎙</b><span>Hablar</span></button>
+  <button class="stop" id="xEs" disabled>■ PARAR</button>
   <button class="more" id="cEs" hidden>🎙 Seguir hablando</button>
   <p class="live" id="lEs"></p>
   <button class="rep" id="rEs" disabled>▶ Repetir en portugués</button>
@@ -83,6 +86,7 @@ footer{height:40px}
 <section class="side" id="sPt">
   <p class="who">Brasileiro<small>fala em português</small></p>
   <button class="big" id="bPt"><b>🎙</b><span>Falar</span></button>
+  <button class="stop" id="xPt" disabled>■ PARAR</button>
   <button class="more" id="cPt" hidden>🎙 Continuar falando</button>
   <p class="live" id="lPt"></p>
   <button class="rep" id="rPt" disabled>▶ Repetir en español</button>
@@ -92,6 +96,7 @@ footer{height:40px}
 <section class="side" id="sLi">
   <p class="who">Modo escuchar<small>alguien habla en portugués y vos escuchás en español</small></p>
   <button class="big" id="bLi"><b>👂</b><span>Escuchar</span></button>
+  <button class="stop" id="xLi" disabled>■ PARAR</button>
   <button class="more" id="cLi" hidden>👂 Seguir escuchando</button>
   <p class="live" id="lLi"></p>
   <div class="sub" id="subLi" hidden></div>
@@ -202,7 +207,7 @@ function draw(){
     b.classList.toggle('rec',!!(on&&!cur.paused));
     b.querySelector('b').textContent=on?'■':m.icon;
     b.querySelector('span').textContent=on?m.stop:m.idle;
-    $('c'+k[0].toUpperCase()+k[1]).hidden=!(on&&cur.paused);
+    const K=k[0].toUpperCase()+k[1];$('c'+K).hidden=!(on&&cur.paused);$('x'+K).disabled=!on;
   }
 }
 function showLive(sess,interim){
@@ -314,6 +319,7 @@ function addLine(sess,pt){
   });
 }
 
+$('xEs').onclick=()=>{if(cur&&cur.mode==='es')press('es')};$('xPt').onclick=()=>{if(cur&&cur.mode==='pt')press('pt')};$('xLi').onclick=()=>{if(cur&&cur.mode==='li')press('li')};
 $('cEs').onclick=()=>cont('es');$('cPt').onclick=()=>cont('pt');$('cLi').onclick=()=>cont('li');
 
 $('bEs').onclick=()=>press('es');$('bPt').onclick=()=>press('pt');$('bLi').onclick=()=>press('li');
