@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traductor Viaje ES ⇄ PT</title>
+<meta name="theme-color" content="#0b2a6b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#071733);--card:light-dark(#fff,#0d2450);--ink:light-dark(#0b1b3a,#eef3ff);--mute:light-dark(#55627d,#a9b7d6);--blue:#0b2a6b;--cel:#75aadb;--yel:#ffd400;--grn:#009c3b;--red:#e5243b;--line:light-dark(#dfe5f1,#1d3a72)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button[disabled]{opacity:.35;cursor:default}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{background:var(--blue);color:#fff;padding:14px 0}
+header .wrap{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:22px;line-height:1.05;margin:0;font-weight:800}
+header span{font-weight:700;background:var(--yel);color:#0b1b3a;border-radius:99px;padding:4px 12px;font-size:14px}
+#warn{background:var(--yel);color:#0b1b3a;padding:12px 16px;font-weight:700;font-size:15px}
+#warn[hidden]{display:none}
+.side{border-radius:24px;padding:18px;margin-top:16px;display:grid;gap:12px;justify-items:center;text-align:center}
+#sEs{background:var(--cel);color:#0b1b3a}
+#sPt{background:var(--grn);color:#fff}
+#sLi{background:var(--yel);color:#0b1b3a}
+.who{font-weight:800;font-size:20px;line-height:1.1;margin:0}
+.who small{display:block;font-weight:500;font-size:14px;opacity:.85}
+.big{width:min(66vw,200px);aspect-ratio:1;border-radius:50%;background:#ffffff40;color:inherit;font-weight:800;font-size:22px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:inset 0 0 0 4px #ffffff80}
+#sLi .big{background:#0b1b3a1a;box-shadow:inset 0 0 0 4px #0b1b3a40}
+.big b{font-size:46px;line-height:1}
+.big.rec,#sLi .big.rec{background:var(--red);color:#fff;animation:p 1.4s infinite}
+@keyframes p{70%{box-shadow:0 0 0 22px #e5243b00}0%{box-shadow:0 0 0 0 #e5243b88}}
+.live{font-size:16px;margin:0;max-width:100%;opacity:.9;min-height:24px;overflow-wrap:anywhere}
+.rep{background:#0b1b3a;color:#fff;border-radius:16px;min-height:56px;padding:0 20px;font-weight:800;font-size:17px;width:100%;max-width:340px}
+.tr{font-size:15px;margin:0;opacity:.85;overflow-wrap:anywhere}
+.tr:empty{display:none}
+.sub{width:100%;text-align:start;background:#fff;color:#0b1b3a;border-radius:16px;padding:14px;max-height:50vh;overflow-y:auto}
+.sub[hidden]{display:none}
+.sub p{margin:0 0 8px;font-size:19px;font-weight:700;line-height:1.3}
+.sub .o{display:block;font-size:13px;font-weight:500;color:#55627d}
+#status{text-align:center;font-weight:700;min-height:28px;padding-top:12px;color:var(--mute)}
+h2{font-size:22px;line-height:1.1;margin:30px 0 10px}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+summary{font-weight:700;cursor:pointer;min-height:32px}
+.type{display:flex;gap:8px;margin-top:10px}
+textarea{flex:1;font:inherit;font-size:16px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:80px}
+.type button{background:var(--yel);color:#0b1b3a;border-radius:14px;padding:0 16px;font-weight:800}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.cats button{flex:none;border-radius:99px;padding:8px 14px;min-height:44px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14px}
+.cats button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.phr{display:grid;gap:8px;margin-top:10px}
+.phr button{text-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.phr strong{font-size:17px}
+.phr span{font-size:14px;color:var(--mute)}
+.sos{background:#e5243b14;border:1px solid #e5243b55;border-radius:14px;padding:12px 14px;margin-top:10px;font-size:15px}
+footer{height:40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Traductor Viaje</h1><span>ES ⇄ PT</span></div></header>
+<div id="warn" hidden></div>
+<main class="wrap">
+
+<section class="side" id="sEs">
+  <p class="who">Vos<small>hablás en español</small></p>
+  <button class="big" id="bEs"><b>🎙</b><span>Hablar</span></button>
+  <p class="live" id="lEs"></p>
+  <button class="rep" id="rEs" disabled>▶ Repetir en portugués</button>
+  <p class="tr" id="tEs"></p>
+</section>
+
+<div id="status" aria-live="polite"></div>
+
+<section class="side" id="sPt">
+  <p class="who">Brasileiro<small>fala em português</small></p>
+  <button class="big" id="bPt"><b>🎙</b><span>Falar</span></button>
+  <p class="live" id="lPt"></p>
+  <button class="rep" id="rPt" disabled>▶ Repetir en español</button>
+  <p class="tr" id="tPt"></p>
+</section>
+
+<section class="side" id="sLi">
+  <p class="who">Modo escuchar<small>alguien habla en portugués y vos escuchás en español</small></p>
+  <button class="big" id="bLi"><b>👂</b><span>Escuchar</span></button>
+  <p class="live" id="lLi"></p>
+  <div class="sub" id="subLi" hidden></div>
+  <button class="rep" id="rLi" disabled>▶ Repetir en español</button>
+</section>
+
+<details>
+  <summary>Escribir en vez de hablar</summary>
+  <form class="type" id="form"><textarea id="inp" placeholder="Escribí en español (o en portugués)…"></textarea><button type="submit">Traducir</button></form>
+</details>
+
+<h2>Frases rápidas</h2>
+<div class="cats" id="cats"></div>
+<div class="phr" id="phr"></div>
+<div class="sos" id="sos" hidden><strong>Brasil — emergencias:</strong> SAMU (ambulancia) 192 · Polícia 190 · Bombeiros 193</div>
+<footer></footer>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const RATE=0.88;
+const M={
+  es:{b:'bEs',l:'lEs',r:'rEs',tr:'tEs',idle:'Hablar',stop:'Traducir',icon:'🎙',rec:'es-AR',from:'es',to:'pt'},
+  pt:{b:'bPt',l:'lPt',r:'rPt',tr:'tPt',idle:'Falar',stop:'Traduzir',icon:'🎙',rec:'pt-BR',from:'pt',to:'es'},
+  li:{b:'bLi',l:'lLi',r:'rLi',idle:'Escuchar',stop:'Terminar',icon:'👂',rec:'pt-BR',from:'pt',to:'es'}
+};
+const last={es:'',pt:'',li:''};
+let cur=null,reqId=0;
+const status=m=>$('status').textContent=m||'';
+const warn=m=>{$('warn').textContent=m;$('warn').hidden=false};
+
+/* ---------- voz ---------- */
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function pickVoice(lang){
+  const norm=v=>v.lang.replace('_','-').toLowerCase();
+  if(lang==='pt')return voices.find(v=>norm(v)==='pt-br')||voices.find(v=>norm(v).startsWith('pt'));
+  return voices.find(v=>norm(v)==='es-ar')||voices.find(v=>norm(v)==='es-us')||voices.find(v=>norm(v)==='es-419')||voices.find(v=>norm(v).startsWith('es'));
+}
+function pieces(x,max){const out=[];let r=x.trim();while(r.length>max){let i=-1;for(const sep of ['. ','? ','! ','; ',', ',' ']){i=r.lastIndexOf(sep,max);if(i>max*0.4)break}if(i<1)i=max;out.push(r.slice(0,i+1).trim());r=r.slice(i+1).trim()}if(r)out.push(r);return out}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+function say(text,lang){
+  if(!text)return;
+  if(!('speechSynthesis' in window)){status('Este celular no puede reproducir voz.');return}
+  hush();loadVoices();
+  const v=pickVoice(lang);
+  if(!v&&lang==='pt')status('Falta la voz en portugués: instalala en Ajustes → Texto a voz.');
+  pieces(text,220).forEach(c=>{const u=new SpeechSynthesisUtterance(c);u.lang=lang==='pt'?'pt-BR':'es-AR';u.rate=RATE;if(v)u.voice=v;speechSynthesis.speak(u)});
+}
+
+/* ---------- traducción ---------- */
+async function gtx(text,sl,tl){
+  let out='';
+  for(const p of pieces(text,1500)){
+    const r=await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=${encodeURIComponent(p)}`);
+    if(!r.ok)throw new Error('gtx '+r.status);
+    const j=await r.json();out+=(out?' ':'')+j[0].map(x=>x[0]).join('');
+  }
+  return out.trim();
+}
+async function mym(text,sl,tl){
+  let out='';
+  for(const p of pieces(text,450)){
+    const r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(p)}&langpair=${sl==='pt'?'pt-BR':'es-AR'}|${tl==='pt'?'pt-BR':'es-AR'}`);
+    const j=await r.json();
+    if(!j.responseData||j.responseStatus!==200)throw new Error('mym');
+    out+=(out?' ':'')+j.responseData.translatedText;
+  }
+  return out.trim();
+}
+async function translateText(text,sl,tl){
+  if(!navigator.onLine)throw new Error('offline');
+  try{return await gtx(text,sl,tl)}catch(e){return await mym(text,sl,tl)}
+}
+
+async function translateSide(mode,text){
+  text=text.trim();if(!text)return;
+  const m=M[mode],id=++reqId;
+  status(mode==='es'?'Traduciendo…':'Traduzindo…');$(m.tr).textContent='';
+  try{
+    const out=await translateText(text,m.from,m.to);
+    if(id!==reqId)return; // llegó tarde: hay algo más nuevo
+    $(m.tr).textContent=out;last[mode]=out;$(m.r).disabled=false;status('');
+    say(out,m.to);
+  }catch(e){
+    if(id!==reqId)return;
+    status(navigator.onLine?'No se pudo traducir. Probá de nuevo.':'Sin internet: no se puede traducir. Las frases rápidas sí andan.');
+  }
+}
+
+/* ---------- micrófono ---------- */
+function draw(){
+  for(const k of ['es','pt','li']){
+    const m=M[k],b=$(m.b),on=cur&&cur.mode===k;
+    b.classList.toggle('rec',!!on);
+    b.querySelector('b').textContent=on?(k==='li'?'■':'✓'):m.icon;
+    b.querySelector('span').textContent=on?m.stop:m.idle;
+  }
+}
+function runRec(sess){
+  const r=new SR();sess.r=r;sess.run='';
+  r.lang=M[sess.mode].rec;r.continuous=false;r.interimResults=true;r.maxAlternatives=1;
+  r.onresult=e=>{
+    if(sess!==cur)return;
+    let fin='',int='';
+    for(let i=0;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=x;else int+=x}
+    sess.run=(fin||int).trim();
+    if(sess.mode==='li')$('lLi').textContent=sess.run;
+    else $(M[sess.mode].l).textContent=(sess.buf+' '+sess.run).trim();
+  };
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){sess.fatal='Sin permiso de micrófono. Permitilo en Chrome y probá de nuevo.'}
+    else if(e.error==='network'){sess.fatal='Sin internet: el micrófono de Chrome necesita conexión.'}
+    else if(e.error==='audio-capture'){sess.fatal='No se encontró el micrófono.'}
+  };
+  r.onend=()=>{
+    if(sess!==cur)return;
+    const t=sess.run;sess.run='';
+    if(t){
+      if(sess.mode==='li'){$('lLi').textContent='';addLine(sess,t)}
+      else if(!sess.buf.toLowerCase().endsWith(t.toLowerCase()))sess.buf=(sess.buf+' '+t).trim();
+    }
+    if(sess.fatal){const f=sess.fatal;cur=null;draw();status(f);return}
+    if(sess.want){finish(sess);return}
+    setTimeout(()=>{if(sess===cur&&!sess.want)try{runRec(sess)}catch(e){cur=null;draw()}},120);
+  };
+  r.start();
+}
+function press(mode){
+  if(!SR){status('El micrófono solo funciona en Chrome.');return}
+  if(cur){
+    if(cur.mode!==mode){status('Primero terminá lo que está escuchando.');return}
+    cur.want=true;status('…');try{cur.r.stop()}catch(e){finish(cur)}
+    return;
+  }
+  hush();reqId++;
+  const sess={mode,buf:'',run:'',want:false,pts:[],es:[],q:Promise.resolve()};cur=sess;
+  if(mode==='li'){$('subLi').textContent='';$('subLi').hidden=false;$('lLi').textContent=''}
+  else{$(M[mode].l).textContent='';$(M[mode].tr).textContent=''}
+  draw();
+  status(mode==='es'?'Escuchando… cuando termines tocá Traducir.':mode==='pt'?'Ouvindo… quando terminar, toque Traduzir.':'Escuchando… acercá el celu a quien habla. Tocá Terminar al final.');
+  try{runRec(sess)}catch(e){cur=null;draw();status('No se pudo abrir el micrófono.')}
+}
+async function finish(sess){
+  if(cur===sess)cur=null;draw();
+  if(sess.mode==='li'){
+    status('Terminando de traducir…');await sess.q;
+    const all=sess.es.join(' ').trim();
+    if(!all){status('No se escuchó nada en portugués. Probá de nuevo.');return}
+    last.li=all;$('rLi').disabled=false;status('');say(all,'es');
+    return;
+  }
+  if(!sess.buf.trim()){status(sess.mode==='es'?'No te escuché. Probá de nuevo.':'Não ouvi. Tente de novo.');return}
+  translateSide(sess.mode,sess.buf);
+}
+function addLine(sess,pt){
+  if(pt===sess.pts[sess.pts.length-1])return;
+  sess.pts.push(pt);
+  const p=document.createElement('p'),es=document.createElement('span'),o=document.createElement('span');
+  o.className='o';o.textContent=pt;es.textContent='…';p.append(es,o);$('subLi').append(p);$('subLi').scrollTop=1e6;
+  sess.q=sess.q.then(async()=>{
+    try{const x=await translateText(pt,'pt','es');es.textContent=x;sess.es.push(x)}
+    catch(e){es.textContent=navigator.onLine?'(no se pudo traducir)':'(sin internet)'}
+  });
+}
+
+$('bEs').onclick=()=>press('es');$('bPt').onclick=()=>press('pt');$('bLi').onclick=()=>press('li');
+$('rEs').onclick=()=>{if(!cur)say(last.es,'pt')};
+$('rPt').onclick=()=>{if(!cur)say(last.pt,'es')};
+$('rLi').onclick=()=>{if(!cur)say(last.li,'es')};
+
+$('form').onsubmit=e=>{e.preventDefault();const v=$('inp').value.trim();if(!v||cur)return;$('inp').value='';
+  const pt=/[ãõç]|\b(você|não|obrigad|tudo|bem|onde|quanto|estou|eu)\b/i.test(v)&&!/[ñ¿¡]/.test(v);
+  const mode=pt?'pt':'es';$(M[mode].l).textContent=v;hush();translateSide(mode,v)};
+
+/* ---------- frases rápidas ---------- */
+const P={
+ 'Básico':[['Hola, buen día','Olá, bom dia'],['Gracias','Obrigado'],['Disculpe, no hablo portugués','Desculpe, eu não falo português'],['¿Habla español?','Você fala espanhol?'],['¿Puede hablar más despacio?','Pode falar mais devagar?']],
+ 'Comida':[['Una mesa para tres','Uma mesa para três'],['¿Qué me recomienda?','O que você recomenda?'],['Agua sin gas','Água sem gás'],['La cuenta, por favor','A conta, por favor']],
+ 'Calle':[['¿Dónde queda el baño?','Onde fica o banheiro?'],['¿Cuánto cuesta?','Quanto custa?'],['¿Aceptan tarjeta?','Aceita cartão?'],['¿Dónde queda la playa?','Onde fica a praia?']],
+ 'Chicos y urgencias':[['Estoy con mi papá','Estou com meu pai'],['Perdí a mi papá','Perdi meu pai'],['Necesito una farmacia','Preciso de uma farmácia'],['Necesito ayuda','Preciso de ajuda'],['Llame a una ambulancia','Chame uma ambulância']]
+};
+let cat='Básico';
+function drawCats(){
+  $('cats').textContent='';
+  Object.keys(P).forEach(k=>{const b=document.createElement('button');b.textContent=k;if(k===cat)b.className='on';b.onclick=()=>{cat=k;drawCats()};$('cats').append(b)});
+  const ph=$('phr');ph.textContent='';
+  P[cat].forEach(([es,pt])=>{const b=document.createElement('button'),a=document.createElement('strong'),c=document.createElement('span');
+    a.textContent=pt;c.textContent='▶ '+es;b.append(a,c);b.onclick=()=>{if(!cur)say(pt,'pt')};ph.append(b)});
+  $('sos').hidden=cat!=='Chicos y urgencias';
+}
+drawCats();draw();
+
+if(!SR)warn('Abrí esta página en Chrome para usar el micrófono. Igual podés escribir y usar las frases rápidas.');
+window.addEventListener('offline',()=>status('Sin internet: solo andan las frases rápidas.'));
+window.addEventListener('online',()=>status(''));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
