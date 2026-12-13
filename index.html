@@ -45,6 +45,7 @@ header span{font-weight:700;background:var(--yel);color:#0b1b3a;border-radius:99
 .tr:empty{display:none}
 .sub{width:100%;text-align:start;background:#fff;color:#0b1b3a;border-radius:16px;padding:14px;max-height:50vh;overflow-y:auto}
 .sub[hidden]{display:none}
+.sub{font-size:20px;font-weight:700;line-height:1.35}
 .sub p{margin:0 0 8px;font-size:19px;font-weight:700;line-height:1.3}
 .sub .o{display:block;font-size:13px;font-weight:500;color:#55627d}
 #status{text-align:center;font-weight:700;min-height:28px;padding-top:12px;color:var(--mute)}
@@ -67,7 +68,7 @@ footer{height:40px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Traductor Viaje <small style="font-size:12px;opacity:.6">v4</small></h1><span>ES ⇄ PT</span></div></header>
+<header><div class="wrap"><h1>Traductor Viaje <small style="font-size:12px;opacity:.6">v5</small></h1><span>ES ⇄ PT</span></div></header>
 <div id="warn" hidden></div>
 <main class="wrap">
 
@@ -197,8 +198,7 @@ async function translateSide(mode,text){
 function merge(a,b){
   a=(a||'').trim();b=(b||'').trim();if(!b)return a;if(!a)return b;
   const A=a.toLowerCase(),B=b.toLowerCase();
-  if(B.startsWith(A))return b;          // b ya contiene a
-  if(A.endsWith(B)||A.includes(B))return a; // b repetido
+  if(B.startsWith(A))return b;          // Android a veces manda el texto acumulado
   return a+' '+b;
 }
 function draw(){
@@ -211,8 +211,9 @@ function draw(){
   }
 }
 function showLive(sess,interim){
-  if(sess.mode==='li')$('lLi').textContent=interim||'';
-  else $(M[sess.mode].l).textContent=merge(merge(sess.acc,sess.runFin),interim);
+  const all=merge(merge(sess.acc,sess.runFin),interim);
+  $(M[sess.mode].l).textContent=all;
+  if(sess.mode==='li')schedulePreview(sess,all);
 }
 function runRec(sess,auto){
   const r=new SR();sess.r=r;sess.runFin='';sess.runInt='';sess.liSent='';sess.auto=auto;sess.err='';
@@ -223,13 +224,6 @@ function runRec(sess,auto){
     let fin='',int='';
     for(let i=0;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)fin=merge(fin,x);else int=merge(int,x)}
     sess.runFin=fin;sess.runInt=int;
-    if(sess.mode==='li'&&fin){ // mandar a traducir cada frase apenas queda firme
-      const sent=sess.liSent;let delta='';
-      if(fin.toLowerCase().startsWith(sent.toLowerCase()))delta=fin.slice(sent.length).trim();
-      else if(!sent.toLowerCase().includes(fin.toLowerCase()))delta=fin;
-      if(delta)addLine(sess,delta);
-      sess.liSent=fin;
-    }
     showLive(sess,int);
   };
   r.onerror=e=>{
@@ -244,8 +238,7 @@ function runRec(sess,auto){
     sess.active=false;
     // guardar lo escuchado en esta tanda (si no llegó a "final", usar lo provisorio)
     const got=merge(sess.runFin,sess.runInt);
-    if(sess.mode==='li'){const left=sess.runInt.trim();if(left&&!sess.liSent.toLowerCase().includes(left.toLowerCase()))addLine(sess,left);$('lLi').textContent=''}
-    else sess.acc=merge(sess.acc,got);
+    sess.acc=merge(sess.acc,got);
     sess.runFin='';sess.runInt='';
     if(sess!==cur||sess.done||sess.paused)return;
     if(sess.auto&&(sess.err==='not-allowed'||sess.err==='service-not-allowed')&&!sess.want){pause(sess);return}
@@ -278,16 +271,15 @@ function press(mode){
     // PARAR: corta el micrófono YA y traduce lo que se escuchó, sin esperar a Chrome
     sess.want=true;clearTimeout(sess.timer);
     const got=merge(sess.runFin,sess.runInt);
-    if(sess.mode==='li'){if(got&&!sess.liSent.toLowerCase().includes(got.toLowerCase()))addLine(sess,merge('',sess.runInt)||got)}
-    else sess.acc=merge(sess.acc,got);
+    sess.acc=merge(sess.acc,got);
     sess.runFin='';sess.runInt='';
     finish(sess);
     return;
   }
   hush();reqId++;
   const s2={mode,acc:'',runFin:'',runInt:'',liSent:'',want:false,active:false,paused:false,done:false,pts:[],es:[],q:Promise.resolve()};cur=s2;
-  if(mode==='li'){$('subLi').textContent='';$('subLi').hidden=false;$('lLi').textContent=''}
-  else{$(M[mode].l).textContent='';$(M[mode].tr).textContent=''}
+  $(M[mode].l).textContent='';
+  if(mode==='li'){$('subLi').textContent='';$('subLi').hidden=true}else $(M[mode].tr).textContent='';
   draw();
   status(mode==='es'?'Grabando… cuando termines tocá PARAR.':mode==='pt'?'Gravando… quando terminar, toque PARAR.':'Escuchando… acercá el celu a quien habla. Tocá PARAR al final.');
   try{runRec(s2,false)}catch(e){cur=null;draw();status('No se pudo abrir el micrófono.')}
@@ -296,11 +288,16 @@ async function finish(sess){
   if(sess.done)return;sess.done=true;clearTimeout(sess.timer);
   const rr=sess.r;sess.r=null;try{rr&&rr.abort()}catch(e){}
   if(cur===sess)cur=null;draw();
+  clearTimeout(sess.pv);
   if(sess.mode==='li'){
-    status('Terminando de traducir…');await sess.q;
-    const all=sess.es.join(' ').trim();
-    if(!all){status('No se escuchó nada en portugués. Probá de nuevo.');return}
-    last.li=all;$('rLi').disabled=false;status('');say(all,'es');
+    const txt=sess.acc.trim();$('lLi').textContent=txt;
+    if(!txt){status('No se escuchó nada en portugués. Probá de nuevo.');return}
+    const id=++reqId;status('Traduciendo todo…');
+    try{
+      const out=await translateText(txt,'pt','es');if(id!==reqId)return;
+      $('subLi').textContent=out;$('subLi').hidden=false;
+      last.li=out;$('rLi').disabled=false;status('');say(out,'es');
+    }catch(e){if(id===reqId)status(navigator.onLine?'No se pudo traducir. Probá de nuevo.':'Sin internet: no se puede traducir.')}
     return;
   }
   const txt=sess.acc.trim();
@@ -308,17 +305,14 @@ async function finish(sess){
   $(M[sess.mode].l).textContent=txt;
   translateSide(sess.mode,txt);
 }
-function addLine(sess,pt){
-  pt=pt.trim();if(!pt||pt===sess.pts[sess.pts.length-1])return;
-  sess.pts.push(pt);
-  const p=document.createElement('p'),es=document.createElement('span'),o=document.createElement('span');
-  o.className='o';o.textContent=pt;es.textContent='…';p.append(es,o);$('subLi').append(p);$('subLi').scrollTop=1e6;
-  sess.q=sess.q.then(async()=>{
-    try{const x=await translateText(pt,'pt','es');es.textContent=x;sess.es.push(x)}
-    catch(e){es.textContent=navigator.onLine?'(no se pudo traducir)':'(sin internet)'}
-  });
+// Mientras escucha: cada 1,5 s de pausa traduce TODO lo escuchado junto (mantiene el contexto)
+function schedulePreview(sess,all){
+  clearTimeout(sess.pv);
+  sess.pv=setTimeout(async()=>{
+    if(sess!==cur||!all||all===sess.pvText)return;sess.pvText=all;
+    try{const x=await translateText(all,'pt','es');if(sess===cur&&sess.pvText===all){$('subLi').textContent=x;$('subLi').hidden=false;$('subLi').scrollTop=1e6}}catch(e){}
+  },1500);
 }
-
 $('xEs').onclick=()=>{if(cur&&cur.mode==='es')press('es')};$('xPt').onclick=()=>{if(cur&&cur.mode==='pt')press('pt')};$('xLi').onclick=()=>{if(cur&&cur.mode==='li')press('li')};
 $('cEs').onclick=()=>cont('es');$('cPt').onclick=()=>cont('pt');$('cLi').onclick=()=>cont('li');
 
