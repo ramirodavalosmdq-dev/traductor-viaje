@@ -69,7 +69,7 @@ footer{height:40px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Traductor Viaje <small style="font-size:12px;opacity:.6">v6</small></h1><span>ES ⇄ PT</span></div></header>
+<header><div class="wrap"><h1>Traductor Viaje <small style="font-size:12px;opacity:.6">v7</small></h1><span>ES ⇄ PT</span></div></header>
 <div id="warn" hidden></div>
 <main class="wrap">
 
@@ -121,7 +121,7 @@ footer{height:40px}
 {
 const $=id=>document.getElementById(id);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const RATE=0.88;
+const RATE=0.88,RATE_PT=1.05;
 const M={
   es:{b:'bEs',l:'lEs',r:'rEs',tr:'tEs',idle:'Hablar',stop:'PARAR y traducir',icon:'🎙',rec:'es-AR',from:'es',to:'pt'},
   pt:{b:'bPt',l:'lPt',r:'rPt',tr:'tPt',idle:'Falar',stop:'PARAR e traduzir',icon:'🎙',rec:'pt-BR',from:'pt',to:'es'},
@@ -151,7 +151,7 @@ function say(text,lang){
   const v=pickVoice(lang);
   if(!v&&lang==='pt')status('Falta la voz en portugués: instalala en Ajustes → Texto a voz.');
   setTimeout(()=>{if(id!==sayId)return;try{speechSynthesis.resume()}catch(e){}
-    pieces(text,220).forEach(c=>{const u=new SpeechSynthesisUtterance(c);u.lang=lang==='pt'?'pt-BR':'es-AR';u.rate=RATE;if(v)u.voice=v;speechSynthesis.speak(u)})},150);
+    pieces(text,220).forEach(c=>{const u=new SpeechSynthesisUtterance(c);u.lang=lang==='pt'?'pt-BR':'es-AR';u.rate=lang==='pt'?RATE_PT:RATE;if(v)u.voice=v;speechSynthesis.speak(u)})},150);
 }
 
 /* ---------- traducción ---------- */
