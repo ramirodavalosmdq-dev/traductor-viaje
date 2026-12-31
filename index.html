@@ -47,6 +47,36 @@ header span{font-weight:700;background:var(--yel);color:#0b1b3a;border-radius:99
 .row2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
 #sCv .big.rec{background:var(--grn)}
 #sCv .big.talk{background:var(--yel);color:#0b1b3a}
+.hnote{margin:-4px 0 10px;font-size:14px;color:var(--mute)}
+.hday{font-weight:800;font-size:15px;margin:14px 0 6px;color:var(--mute)}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.hit .t{font-size:13px;color:var(--mute);grid-column:1/-1}
+.hit .es{font-size:17px;font-weight:700}
+.hit .pt{font-size:14px;color:var(--mute);grid-column:1}
+.hit .bt{display:flex;gap:6px;grid-row:2/4;grid-column:2}
+.hit button{background:var(--bg);border:1px solid var(--line);border-radius:12px;min-width:44px;min-height:44px;font-size:18px}
+.hempty{color:var(--mute);font-size:15px;padding:6px 2px}
+.clr{background:none;color:var(--mute);font-weight:700;min-height:44px;margin-top:4px}
+.clr[hidden]{display:none}
+.voz{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-top:16px;display:grid;gap:8px}
+.vh{margin:0;font-weight:800;font-size:17px}
+.vr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vr>span{font-weight:700}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}
+.seg button{min-height:44px;padding:0 14px;border-radius:11px;font-weight:700;font-size:15px;background:none}
+.seg button.on{background:var(--blue);color:#fff}
+.hr{display:flex;align-items:center;gap:10px}
+#menuB{position:relative;background:#ffffff26;color:#fff;width:48px;height:48px;border-radius:14px;font-size:24px}
+#menuB b{position:absolute;top:-4px;right:-4px;background:var(--yel);color:#0b1b3a;border-radius:99px;font-size:12px;min-width:20px;height:20px;line-height:20px;padding:0 5px}
+#menuB b[hidden]{display:none}
+#drw{position:fixed;inset:0;z-index:20}
+#drw[hidden]{display:none}
+.dbg{position:absolute;inset:0;background:#0008}
+.dp{position:absolute;top:0;right:0;bottom:0;width:min(92vw,440px);background:var(--bg);overflow-y:auto;padding:0 16px 30px;box-shadow:-8px 0 24px #0005}
+.dt{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--blue);color:#fff;margin:0 -16px;padding:12px 16px}
+.dt b{font-size:18px}
+.dt button{background:#ffffff26;color:#fff;width:44px;height:44px;border-radius:12px;font-size:20px}
+.dp h2{margin-top:18px}
 .rep{background:#0b1b3a;color:#fff;border-radius:16px;min-height:56px;padding:0 20px;font-weight:800;font-size:17px;width:100%;max-width:340px}
 .tr{font-size:15px;margin:0;opacity:.85;overflow-wrap:anywhere}
 .tr:empty{display:none}
@@ -75,9 +105,21 @@ footer{height:40px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Traductor Viaje <small style="font-size:12px;opacity:.6">v8</small></h1><span>ES ⇄ PT</span></div></header>
+<header><div class="wrap"><h1>Traductor Viaje <small style="font-size:12px;opacity:.6">v9</small></h1><div class="hr"><span>ES ⇄ PT</span><button id="menuB" aria-label="Menú">☰<b id="menuN" hidden></b></button></div></div></header>
+<div id="drw" hidden><div class="dbg" id="dBg"></div><aside class="dp" role="dialog" aria-label="Menú">
+  <div class="dt"><b>☰ Menú</b><button id="dX" aria-label="Cerrar">✕</button></div>
+  <h2>🎧 Historial de audios</h2>
+  <p class="hnote">📥 Todo lo traducido del portugués, con día y hora. Tocá ▶️ para escucharlo de nuevo. 🗑 Se borra solo a los 3 días.</p>
+  <div class="hist" id="hist"></div>
+  <button class="clr" id="hClr" hidden>🗑 Borrar todo</button>
+</aside></div>
 <div id="warn" hidden></div>
 <main class="wrap">
+<section class="voz">
+  <p class="vh">🔊 Voces de la traducción</p>
+  <div class="vr"><span>🇦🇷 Español</span><div class="seg" data-l="es"><button data-g="f">👩 Mujer</button><button data-g="m">👨 Hombre</button></div></div>
+  <div class="vr"><span>🇧🇷 Português</span><div class="seg" data-l="pt"><button data-g="f">👩 Mujer</button><button data-g="m">👨 Hombre</button></div></div>
+</section>
 <section class="side" id="sCv">
   <p class="who">Modo conversación<small>sin tocar nada: hablás, se traduce solo y le toca al otro</small></p>
   <button class="big" id="bCv"><b>💬</b><span>Iniciar conversación</span></button>
@@ -125,7 +167,7 @@ footer{height:40px}
   <form class="type" id="form"><textarea id="inp" placeholder="Escribí en español (o en portugués)…"></textarea><button type="submit">Traducir</button></form>
 </details>
 
-<h2>Frases rápidas</h2>
+<h2>💬 Frases rápidas</h2>
 <div class="cats" id="cats"></div>
 <div class="phr" id="phr"></div>
 <div class="sos" id="sos" hidden><strong>Brasil — emergencias:</strong> SAMU (ambulancia) 192 · Polícia 190 · Bombeiros 193</div>
@@ -151,11 +193,30 @@ const warn=m=>{$('warn').textContent=m;$('warn').hidden=false};
 let voices=[];
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-function pickVoice(lang){
+// 👩/👨 elegido para cada idioma (queda guardado en el celu)
+let gender={es:'m',pt:'m'}; // por defecto: voz de hombre en los dos idiomas
+try{const g=JSON.parse(localStorage.getItem('tv-voz')||'{}');if(g.es)gender.es=g.es;if(g.pt)gender.pt=g.pt}catch(e){}
+const MALE=/\b(male|masculin\w*|hombre|homem|man)\b|daniel|pablo|ra[uú]l|jorge|diego|carlos|antonio|ant[oô]nio|felipe|ricardo|juan|enrique|alvaro|manuel|jos[eé]|thiago|f[aá]bio|tom[aá]s|sergio|andr[eé]s|-ptd-|-esd-|-eec-|-eed-/i;
+const FEM=/female|femenin\w*|mujer|mulher|woman|helena|laura|sabina|mar[ií]a|francisca|luciana|paulina|m[oó]nica|elsa|helo[ií]sa|camila|vit[oó]ria|paula|lucia|-afs-|-esc-|-eea-/i;
+function langVoices(lang){
   const norm=v=>v.lang.replace('_','-').toLowerCase();
-  if(lang==='pt')return voices.find(v=>norm(v)==='pt-br')||voices.find(v=>norm(v).startsWith('pt'));
-  return voices.find(v=>norm(v)==='es-ar')||voices.find(v=>norm(v)==='es-us')||voices.find(v=>norm(v)==='es-419')||voices.find(v=>norm(v).startsWith('es'));
+  if(lang==='pt'){const a=voices.filter(v=>norm(v)==='pt-br');return a.length?a:voices.filter(v=>norm(v).startsWith('pt'))}
+  for(const k of ['es-ar','es-us','es-419','es-mx']){const a=voices.filter(v=>norm(v)===k);if(a.length)return a}
+  return voices.filter(v=>norm(v).startsWith('es'));
 }
+function pickVoice(lang){return voiceFor(lang).voice}
+function voiceFor(lang){
+  const list=langVoices(lang),m=gender[lang]==='m';
+  const male=list.find(v=>MALE.test(v.name)&&!FEM.test(v.name)),fem=list.find(v=>FEM.test(v.name)&&!MALE.test(v.name));
+  if(m)return male?{voice:male,pitch:1}:{voice:list.find(v=>v!==fem)||list[0],pitch:0.62} // sin voz de hombre: se baja el tono;
+  return fem?{voice:fem,pitch:1}:{voice:list.find(v=>v!==male)||list[0],pitch:(male&&list[0]===male)?1.3:1};
+}
+function setVoice(u,lang){const o=voiceFor(lang);u.lang=lang==='pt'?'pt-BR':'es-AR';u.rate=lang==='pt'?RATE_PT:RATE;u.pitch=o.pitch;if(o.voice)u.voice=o.voice}
+function segDraw(){document.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.g===gender[sg.dataset.l])))}
+document.querySelectorAll('.seg').forEach(sg=>sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=sg.dataset.l;gender[l]=b.dataset.g;
+  try{localStorage.setItem('tv-voz',JSON.stringify(gender))}catch(e){}segDraw();
+  if(!cur&&!conv)say(l==='pt'?'Olá! Essa é a voz em português.':'¡Hola! Así suena la voz en español.',l)});
+segDraw();
 function pieces(x,max){const out=[];let r=x.trim();while(r.length>max){let i=-1;for(const sep of ['. ','? ','! ','; ',', ',' ']){i=r.lastIndexOf(sep,max);if(i>max*0.4)break}if(i<1)i=max;out.push(r.slice(0,i+1).trim());r=r.slice(i+1).trim()}if(r)out.push(r);return out}
 let sayId=0;
 function hush(){sayId++;try{speechSynthesis.cancel()}catch(e){}}
@@ -166,7 +227,7 @@ function say(text,lang){
   const v=pickVoice(lang);
   if(!v&&lang==='pt')status('Falta la voz en portugués: instalala en Ajustes → Texto a voz.');
   setTimeout(()=>{if(id!==sayId)return;try{speechSynthesis.resume()}catch(e){}
-    pieces(text,220).forEach(c=>{const u=new SpeechSynthesisUtterance(c);u.lang=lang==='pt'?'pt-BR':'es-AR';u.rate=lang==='pt'?RATE_PT:RATE;if(v)u.voice=v;speechSynthesis.speak(u)})},150);
+    pieces(text,220).forEach(c=>{const u=new SpeechSynthesisUtterance(c);setVoice(u,lang);speechSynthesis.speak(u)})},150);
 }
 
 /* ---------- traducción ---------- */
@@ -202,6 +263,7 @@ async function translateSide(mode,text){
     const out=await translateText(text,m.from,m.to);
     if(id!==reqId)return; // llegó tarde: hay algo más nuevo
     $(m.tr).textContent=out;last[mode]=out;$(m.r).disabled=false;status('');
+    if(mode==='pt')hAdd(text,out,'pt');
     say(out,m.to);
   }catch(e){
     if(id!==reqId)return;
@@ -313,7 +375,7 @@ async function finish(sess){
     try{
       const out=await translateText(txt,'pt','es');if(id!==reqId)return;
       $('subLi').textContent=out;$('subLi').hidden=false;
-      last.li=out;$('rLi').disabled=false;status('');say(out,'es');
+      last.li=out;$('rLi').disabled=false;status('');say(out,'es');hAdd(txt,out,'li');
     }catch(e){if(id===reqId)status(navigator.onLine?'No se pudo traducir. Probá de nuevo.':'Sin internet: no se puede traducir.')}
     return;
   }
@@ -394,7 +456,7 @@ async function cvEnd(c){
   try{
     const out=await translateText(txt,from,to);
     if(conv!==c)return;
-    $('tCv').textContent=out;last.cv={text:out,lang:to};
+    $('tCv').textContent=out;last.cv={text:out,lang:to};if(from==='pt')hAdd(txt,out,'cv');
     c.state='talk';cvDraw();status('');
     await sayWait(out,to);
     if(conv!==c||c.state!=='talk')return;
@@ -413,7 +475,7 @@ function sayWait(text,lang){
     const parts=pieces(text,220);let fin=false;const end=()=>{if(!fin){fin=true;clearTimeout(t);done()}};
     const t=setTimeout(end,3000+text.length*90);
     setTimeout(()=>{if(id!==sayId){end();return}try{speechSynthesis.resume()}catch(e){}
-      parts.forEach((c,i)=>{const u=new SpeechSynthesisUtterance(c);u.lang=lang==='pt'?'pt-BR':'es-AR';u.rate=lang==='pt'?RATE_PT:RATE;if(v)u.voice=v;
+      parts.forEach((c,i)=>{const u=new SpeechSynthesisUtterance(c);setVoice(u,lang);
         if(i===parts.length-1){u.onend=()=>setTimeout(end,300);u.onerror=end}speechSynthesis.speak(u)})},150);
   });
 }
@@ -431,6 +493,38 @@ $('bCv').onclick=()=>{
 $('xCv').onclick=()=>{if(conv)cvStop();else status('No está grabando nada.')};
 $('swCv').onclick=()=>{if(!conv)return;const c=conv;clearTimeout(c.sil);try{c.r&&c.r.abort()}catch(e){}c.r=null;hush();c.turn=c.turn==='es'?'pt':'es';status('');cvListen(c)};
 $('rCv').onclick=()=>{if(!conv&&last.cv)say(last.cv.text,last.cv.lang)};
+
+/* ---------- mensajes guardados (del portugués) ---------- */
+const HKEY='tv-hist',HMAX=3*24*3600*1000;
+function hLoad(){let h=[];try{h=JSON.parse(localStorage.getItem(HKEY)||'[]')}catch(e){}const lim=Date.now()-HMAX;return Array.isArray(h)?h.filter(x=>x&&x.ts>lim):[]}
+function hSave(h){try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,300)))}catch(e){}}
+function hAdd(pt,es,how){if(!pt||!es)return;const h=hLoad();h.unshift({ts:Date.now(),pt,es,how});hSave(h);hDraw()}
+function hDay(ts){const d=new Date(ts),t=new Date();const k=x=>x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate();
+  if(k(d)===k(t))return '📅 Hoy';const y=new Date(t);y.setDate(t.getDate()-1);if(k(d)===k(y))return '📅 Ayer';
+  return '📅 '+d.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'numeric'})}
+function hDraw(){
+  const h=hLoad();hSave(h);const box=$('hist');box.textContent='';
+  $('hClr').hidden=!h.length;$('menuN').hidden=!h.length;$('menuN').textContent=h.length;
+  if(!h.length){const p=document.createElement('p');p.className='hempty';p.textContent='Todavía no hay mensajes traducidos del portugués.';box.append(p);return}
+  let day='';
+  h.forEach(x=>{
+    const dd=hDay(x.ts);if(dd!==day){day=dd;const q=document.createElement('p');q.className='hday';q.textContent=dd;box.append(q)}
+    const it=document.createElement('div');it.className='hit';
+    const t=document.createElement('span');t.className='t';t.textContent='🕐 '+new Date(x.ts).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false})+' · '+({pt:'🗣️ Falar',li:'👂 Escuchar',cv:'💬 Conversación'}[x.how]||'');
+    const es=document.createElement('span');es.className='es';es.textContent=x.es;
+    const pt=document.createElement('span');pt.className='pt';pt.textContent='🇧🇷 '+x.pt;
+    const bt=document.createElement('div');bt.className='bt';
+    const pl=document.createElement('button');pl.textContent='▶️';pl.setAttribute('aria-label','Escuchar en español');pl.onclick=()=>{if(!cur&&!conv)say(x.es,'es')};
+    const del=document.createElement('button');del.textContent='🗑';del.setAttribute('aria-label','Borrar');del.onclick=()=>{hSave(hLoad().filter(y=>y.ts!==x.ts));hDraw()};
+    bt.append(pl,del);it.append(t,bt,es,pt);box.append(it);
+  });
+}
+let hClrArm=0;
+$('hClr').onclick=()=>{const b=$('hClr');if(Date.now()-hClrArm<4000){hSave([]);hDraw();b.textContent='🗑 Borrar todo';hClrArm=0}else{hClrArm=Date.now();b.textContent='⚠️ Tocá de nuevo para borrar todo';setTimeout(()=>{if(Date.now()-hClrArm>=4000)b.textContent='🗑 Borrar todo'},4100)}};
+const dOpen=()=>{hDraw();$('drw').hidden=false},dClose=()=>{$('drw').hidden=true};
+$('menuB').onclick=dOpen;$('dX').onclick=dClose;$('dBg').onclick=dClose;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dClose()});
+hDraw();setInterval(hDraw,10*60*1000); // limpia lo viejo aunque la app quede abierta
 
 /* ---------- frases rápidas ---------- */
 const P={
